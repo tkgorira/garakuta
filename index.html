@@ -580,7 +580,7 @@ $('sendB').onclick=async()=>{
 const canTouch=matchMedia('(pointer:coarse)').matches;
 addEventListener('hashchange',()=>{receive();if(G.mode==='title')titleUI()});
 // 点数の送り先。空なら挑戦状リンクだけで動く
-const RANK=window.__rank||'';
+const RANK=window.__rank||(location.protocol==='file:'?'':'https://script.google.com/macros/s/AKfycbw-vtzS17pBwznQ7mOowkOwL8k2AWo_sj2jzSql0WzzciFpd2plPh1iIOQcNdfdyIsO/exec'); // PCのファイルを直接開いたとき(試験用)は送らない
 let NET=[],netAt=0,netMsg='';
 const nick=()=>S.name&&S.best3>0;
 async function net(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
