@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>ガラクタ磁石</title>
-<meta name="description" content="集めて、離して、ぶっ放す。1回5分のアクションゲーム。">
+<meta name="description" content="集めて、離して、ぶっ放す。1回3分のアクションゲーム。">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="ガラクタ磁石">
-<meta property="og:description" content="集めて、離して、ぶっ放す。1回5分のアクションゲーム。">
+<meta property="og:description" content="集めて、離して、ぶっ放す。1回3分のアクションゲーム。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 4v13a8 8 0 0 0 16 0V4' fill='none' stroke='%23df2f2b' stroke-width='8'/%3E%3Cpath d='M4 4h8v5H4zM20 4h8v5h-8z' fill='%232d1830'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
@@ -77,13 +77,13 @@ button:disabled{opacity:.5;cursor:default}
 
 <div id="hud" hidden>
   <div id="xp"><i></i></div>
-  <div id="row"><div id="lv">レベル1</div><div id="time" class="num">5:00</div><div id="sc">0点</div></div>
+  <div id="row"><div id="lv">レベル1</div><div id="time" class="num">3:00</div><div id="sc">0点</div></div>
   <div id="bossbar" hidden>プレス大王<div><i></i></div></div>
   <button id="pauseB" aria-label="一時停止"><svg width="18" height="20" aria-hidden="true"><path d="M2 0h5v20H2zM11 0h5v20h-5z" fill="#2d1830"/></svg></button>
 </div>
 
 <div id="title" class="lay">
-  <header><h1>ガラクタ磁石</h1><p id="best">集めて、離して、ぶっ放す。1回5分。</p></header>
+  <header><h1>ガラクタ磁石</h1><p id="best">集めて、離して、ぶっ放す。1回3分。</p></header>
   <div class="menu">
     <div class="who" id="who"></div>
     <p id="whoTxt"></p>
@@ -106,18 +106,18 @@ button:disabled{opacity:.5;cursor:default}
 const $=i=>document.getElementById(i),cv=$('c'),cx=cv.getContext('2d');
 const TAU=Math.PI*2,R=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const INK='#2d1830',END=300,BOSS=240;
+const INK='#2d1830',END=180,BOSS=130,PACE=5/3;// PACE: 5分版の難しさの曲線を3分に縮める倍率
 
 /* ---------- 保存 ---------- */
 const KEY='garakuta1';
-let S={coin:0,best:0,up:{},who:'red',open:{red:1},snd:2,vib:2,runs:0,wins:0,combo:0};
+let S={coin:0,best:0,best3:0,up:{},who:'red',open:{red:1},snd:2,vib:2,runs:0,wins:0,combo:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- データ ---------- */
 const WHO={
  red:{n:'アカ',c:'#df2f2b',d:'#a5191d',t:'クセのない標準型。まずはこれ。'},
- blue:{n:'アオ',c:'#2467c9',d:'#16428a',t:'足が速く、撃ったガラクタの一部が戻る。持てる数は少なめ。',lock:'3分生き残ると使える（残り2:00）'},
+ blue:{n:'アオ',c:'#2467c9',d:'#16428a',t:'足が速く、撃ったガラクタの一部が戻る。持てる数は少なめ。',lock:'2分生き残ると使える（残り1:00）'},
  gold:{n:'キン',c:'#fff0b0',d:'#c99b2c',t:'威力1.4倍、コイン1.3倍。そのかわり体力は6割。',lock:'プレス大王を倒すと使える'}};
 const UP={
  cap:{n:'大きな腹',max:4,t:'持てるガラクタ +5',i:'<path d="M27 8a19 19 0 1 0 .1 0M27 18v18M18 27h18"/>'},
@@ -143,7 +143,7 @@ const SHOP={
 const price=k=>Math.round(SHOP[k].c*Math.pow((S.up[k]||0)+1,1.6)/5)*5,smax=k=>SHOP[k].max||6,sl=k=>S.up[k]||0;
 const ET={
  bug:{hp:9,sp:60,r:14,d:8,xp:1},fly:{hp:5,sp:112,r:11,d:6,xp:1},pill:{hp:48,sp:38,r:21,d:14,xp:4},
- spit:{hp:20,sp:52,r:16,d:8,xp:3},crab:{hp:260,sp:46,r:36,d:18,xp:14},boss:{hp:6200,sp:44,r:74,d:24,xp:0}};
+ spit:{hp:20,sp:52,r:16,d:8,xp:3},crab:{hp:260,sp:46,r:36,d:18,xp:14},boss:{hp:4600,sp:44,r:74,d:24,xp:0}};
 
 /* ---------- 音 ---------- */
 let ac,mst,nz,bgT=0,bgS=0,lastK=0,xpN=0,xpT=0;
@@ -174,12 +174,12 @@ function music(){
  if(!ac||S.snd<2||G.mode!=='play'||G.sim){bgT=0;return}
  const now=ac.currentTime;if(bgT<now)bgT=now+.05;
  while(bgT<now+.25){
-  const sp=60/(116+G.t*.13)/4,a=bgT-now,i=bgS%16,bar=(bgS>>4)%4,root=[110,87.3,98,G.boss?82.4:130.8][bar];
+  const sp=60/(116+G.t*.21)/4,a=bgT-now,i=bgS%16,bar=(bgS>>4)%4,root=[110,87.3,98,G.boss?82.4:130.8][bar];
   if(i%4===0)tone(120,.12,'sine',.28,42,a);
   if(i%4===2)hiss(.04,.07,7000,a);
   if(i===4||i===12)hiss(.1,.12,1900,a);
   if([0,3,6,8,11,14].includes(i))tone(root,.13,'triangle',.2,0,a);
-  if(G.t>45&&[0,2,5,7,10,13].includes(i))tone(root*[4,6,5,8,6,4][[0,2,5,7,10,13].indexOf(i)]*(bar===1?1.0:1),.09,'square',.022,0,a);
+  if(G.t>25&&[0,2,5,7,10,13].includes(i))tone(root*[4,6,5,8,6,4][[0,2,5,7,10,13].indexOf(i)]*(bar===1?1.0:1),.09,'square',.022,0,a);
   bgT+=sp;bgS++}
 }
 setInterval(()=>music(),90);
@@ -251,7 +251,7 @@ const put=(s,x,y,a,k=1,fl)=>{if(a||k!==1){cx.save();cx.translate(x,y);if(a)cx.ro
 /* ---------- ゲーム本体 ---------- */
 let G={mode:'title',t:0};
 const inp={x:0,y:0,k:{},ptr:null};
-const need=l=>Math.round(3+l*3+l*l*.4);
+const need=l=>Math.round(3+l*2.2+l*l*.27);
 function begin(sim){
  const w=S.who,m={};for(const k in SHOP)m[k]=sl(k);
  const p={x:0,y:0,hp:0,mhp:Math.round((100+m.hp*10)*(w==='gold'?.6:1)),inv:1,dx:0,dy:1,cap:12+m.cap+(w==='blue'?-3:0),mag:80*(1+m.mag*.07),dmg:10*(1+m.dmg*.07)*(w==='gold'?1.4:1),sp:168*(1+m.spd*.03)*(w==='blue'?1.12:1)};
@@ -262,7 +262,7 @@ function begin(sim){
 }
 const addScrap=(x,y)=>{const s={k:R(6)|0,x,y,vx:0,vy:0,s:0,a:R(TAU),t:0,h:null,tg:null,p:0,v:null};G.sc.push(s);return s};
 function addEnemy(ty,x,y){
- const b=ET[ty],m=G.t/60,k=ty==='boss'?1:1+m*.62+m*m*.16;
+ const b=ET[ty],m=G.t/60*PACE,k=ty==='boss'?1:1+m*.62+m*m*.16;
  if(x===undefined){const a=R(TAU),d=Math.hypot(W,H)/Z/2+40;x=G.p.x+Math.cos(a)*d;y=G.p.y+Math.sin(a)*d}
  const e={ty,x,y,hp:b.hp*k,mh:b.hp*k,sp:b.sp*R(.88,1.12)*(1+m*.05),r:b.r,d:b.d*(1+m*.09),xp:b.xp,cd:0,fl:0,kx:0,ky:0,w:R(9),t:R(1,2.6),st:0};
  G.en.push(e);return e}
@@ -302,8 +302,8 @@ function fire(){
 }
 function hurtP(d){const p=G.p;if(p.inv>0||G.win)return;p.hp-=d;p.inv=.55;G.shake=10;G.took++;snd.hurt();bits(p.x,p.y,'#df2f2b',10);buzz([95],5);if(p.hp<=0)finish(false)}
 
-const WAVE=[[28,()=>{say('羽虫の群れ');swarm('fly',18)}],[58,()=>{say('大ガニが来た','倒すと道具箱を落とす');addEnemy('crab')}],[88,()=>{say('囲まれた');circle('bug',26)}],[118,()=>{say('大ガニが来た','倒すと道具箱を落とす');addEnemy('crab')}],[146,()=>{say('羽虫の大群');swarm('fly',38)}],[172,()=>{say('大ガニが2匹');addEnemy('crab');addEnemy('crab')}],[205,()=>{say('硬いのに囲まれた');circle('pill',16)}],
- [BOSS,()=>{say('プレス大王','残り1分で倒せ');snd.warn();buzz(BZ.warn,6);const a=R(TAU);G.boss=addEnemy('boss',G.p.x+Math.cos(a)*360,G.p.y+Math.sin(a)*360);G.boss.t=2.5}]];
+const WAVE=[[16,()=>{say('羽虫の群れ');swarm('fly',18)}],[34,()=>{say('大ガニが来た','倒すと道具箱を落とす');addEnemy('crab')}],[52,()=>{say('囲まれた');circle('bug',26)}],[70,()=>{say('大ガニが来た','倒すと道具箱を落とす');addEnemy('crab')}],[86,()=>{say('羽虫の大群');swarm('fly',38)}],[101,()=>{say('大ガニが2匹');addEnemy('crab');addEnemy('crab')}],[116,()=>{say('硬いのに囲まれた');circle('pill',16)}],
+ [BOSS,()=>{say('プレス大王','残り50秒で倒せ');snd.warn();buzz(BZ.warn,6);const a=R(TAU);G.boss=addEnemy('boss',G.p.x+Math.cos(a)*360,G.p.y+Math.sin(a)*360);G.boss.t=2.5}]];
 function unlock(k){if(G.sim||S.open[k])return;S.open[k]=1;save();G.opened.push(WHO[k].n);say(WHO[k].n+'、解放','次の回から選べる');G.ban.l=3.2;snd.evo();buzz(BZ.unlock,6);G.arc.push({c:2,x:G.p.x,y:G.p.y,r:240,l:.3})}
 function swarm(t,n){const a=R(TAU),d=Math.hypot(W,H)/Z/2+60;for(let i=0;i<n;i++)addEnemy(t,G.p.x+Math.cos(a)*d+R(-90,90),G.p.y+Math.sin(a)*d+R(-90,90))}
 function circle(t,n){for(let i=0;i<n;i++){const a=i/n*TAU;addEnemy(t,G.p.x+Math.cos(a)*370,G.p.y+Math.sin(a)*370)}}
@@ -314,14 +314,14 @@ function step(dt){
  G.t+=dt;p.inv-=dt;G.shake*=.88;if(G.ban&&(G.ban.l-=dt)<0)G.ban=null;
  if(G.win){G.win-=dt;if(G.win<=0){finish(true);return}}
  else if(G.t>=END){finish('time');return}
- if(G.t>=180)unlock('blue');
+ if(G.t>=120)unlock('blue');
  if(p.hp<p.mhp*.3&&!G.win){G.hb=(G.hb||0)-dt;if(G.hb<=0){G.hb=1.05;buzz([24,110,36],1)}}
  // 移動
  let mx=inp.x,my=inp.y;const k=inp.k;if(!G.sim){const kx=(k.ArrowRight||k.KeyD?1:0)-(k.ArrowLeft||k.KeyA?1:0),ky=(k.ArrowDown||k.KeyS?1:0)-(k.ArrowUp||k.KeyW?1:0);if(kx||ky){const l=Math.hypot(kx,ky);mx=kx/l;my=ky/l}}
  const sp=p.sp*(1+lv('spd')*.1);p.x+=mx*sp*dt;p.y+=my*sp*dt;p.mv=mx||my?1:0;if(p.mv){const l=Math.hypot(mx,my);p.dx=mx/l;p.dy=my/l}
  // 出現
  while(G.wv<WAVE.length&&G.t>=WAVE[G.wv][0])WAVE[G.wv++][1]();
- const m=G.t/60;if(!G.win){G.acc+=dt*(G.boss?2.6:1.15+m*1.15+m*m*.12);while(G.acc>1){G.acc--;if(G.en.length<210){const q=R();addEnemy(m>.75&&q<.12+m*.02?'pill':m>1.2&&q<.26?'spit':m>.35&&q<.46?'fly':'bug')}}}
+ const m=G.t/60*PACE;if(!G.win){G.acc+=dt*(G.boss?2.6:1.15+m*1.15+m*m*.12);while(G.acc>1){G.acc--;if(G.en.length<210){const q=R();addEnemy(m>.75&&q<.12+m*.02?'pill':m>1.2&&q<.26?'spit':m>.35&&q<.46?'fly':'bug')}}}
  // ガラクタ
  const C=cap(),mr=mag(),D2=Math.hypot(W,H)/Z/2+160;G.rot+=dt*(2.3+lv('orb')*.9);
  let near=0,held=G.ring.length;for(const s of G.sc)if(s.s===1||s.s===4)held++;
@@ -374,7 +374,7 @@ function step(dt){
  if(G.pend.length&&!G.win)pick();
 }
 function bossAI(e,ux,uy,d,dt){
- e.t-=dt;e.q=Math.max(0,(e.q||0)-e.mh*.022*dt);const p=G.p,rage=e.hp<e.mh*.45;
+ e.t-=dt;e.q=Math.max(0,(e.q||0)-e.mh*.028*dt);const p=G.p,rage=e.hp<e.mh*.45;
  if(e.st===1){e.x+=e.ax*330*dt;e.y+=e.ay*330*dt;if(e.t<0){e.st=0;e.t=rage?1.2:1.9}return 0}
  if(e.st===2){if(e.t<0){e.st=1;e.t=.75;e.ax=ux;e.ay=uy}return 0}
  if(e.t<0){const q=R();
@@ -410,19 +410,19 @@ $('reB').onclick=()=>{if(G.re>0){G.re--;opts=options();cardsUI()}};
 function finish(res){
  G.mode='end';G.res=res;const win=res===true;
  G.score+=Math.floor(G.t)*20;if(win)G.score+=Math.round(Math.max(0,END-G.t)*200);
- G.coins=Math.round((G.t*.22+G.kills*.09+(win?90:0))*(1+sl('coin')*.12)*(G.who==='gold'?1.3:1));
+ G.coins=Math.round((G.t*.36+G.kills*.14+(win?90:0))*(1+sl('coin')*.12)*(G.who==='gold'?1.3:1));
  if(G.sim)return;
- drop();const old=S.best,opened=G.opened;
- S.runs++;S.coin+=G.coins;if(win)S.wins++;S.best=Math.max(S.best,G.score);S.combo=Math.max(S.combo,G.best);
+ drop();const old=S.best3,opened=G.opened;
+ S.runs++;S.coin+=G.coins;if(win)S.wins++;S.best3=Math.max(S.best3,G.score);S.combo=Math.max(S.combo,G.best);
  save();
- $('endH').textContent=win?'プレス大王を倒した':res==='time'?'5分生き残った':'こわれた';
+ $('endH').textContent=win?'プレス大王を倒した':res==='time'?'3分生き残った':'こわれた';
  const left=Math.ceil(BOSS-G.t);
  $('endP').textContent=G.score>old&&old?'自己ベスト更新':win?`残り${Math.max(0,Math.ceil(END-G.t))}秒で撃破`:res==='time'?`大王の体力は残り${G.boss?Math.ceil(G.boss.hp/G.boss.mh*100):0}%`:G.boss?`大王の体力は残り${Math.ceil(G.boss.hp/G.boss.mh*100)}%だった`:left>0?`大王まであと${left}秒だった`:'';
  $('score2').textContent=G.score.toLocaleString()+'点';
  $('stats').innerHTML=[[G.kills,'倒した数'],[G.best,'1発射で最多'],['+'+G.coins,'コイン']].map(a=>`<div><span class="num">${a[0]}</span>${a[1]}</div>`).join('');
  $('goal').textContent=opened.length?`${opened.join('と')}が使えるようになった`:nextGoal();
  (win?snd.evo:snd.boom)();if(!win)buzz(BZ.over,8);setTimeout(()=>{if(G.mode==='end'){$('end').hidden=false;$('hud').hidden=true;openAt=performance.now()}},win?300:700)}
-function nextGoal(){const k=Object.keys(SHOP).filter(k=>sl(k)<smax(k)).sort((a,b)=>price(a)-price(b))[0];if(k){const d=price(k)-S.coin;return d<=0?`改造「${SHOP[k].n}」が買える（コイン${S.coin}枚）`:`改造「${SHOP[k].n}」まであと${d}枚`}return`自己ベスト ${S.best.toLocaleString()}点`}
+function nextGoal(){const k=Object.keys(SHOP).filter(k=>sl(k)<smax(k)).sort((a,b)=>price(a)-price(b))[0];if(k){const d=price(k)-S.coin;return d<=0?`改造「${SHOP[k].n}」が買える（コイン${S.coin}枚）`:`改造「${SHOP[k].n}」まであと${d}枚`}return`自己ベスト ${S.best3.toLocaleString()}点`}
 
 /* ---------- メニュー ---------- */
 const SN=['音なし','効果音だけ','音楽と効果音'];
@@ -431,7 +431,7 @@ const sndT=()=>{S.snd=(S.snd+2)%3;audio();sndUI();save();snd.lv()};$('sndB').onc
 $('vibB').onclick=$('vib2B').onclick=()=>{S.vib=(S.vib+2)%3;sndUI();save();hush();buzz(BZ.big[0],9)};
 function titleUI(){
  G={mode:'title',t:0};for(const i of['end','pause','pick','shop','hud'])$(i).hidden=true;$('title').hidden=false;
- $('best').textContent=S.best?`自己ベスト ${S.best.toLocaleString()}点　コイン ${S.coin}枚`:'集めて、離して、ぶっ放す。1回5分。';
+ $('best').textContent=S.best3?`自己ベスト ${S.best3.toLocaleString()}点　コイン ${S.coin}枚`:S.coin?`コイン ${S.coin}枚`:'集めて、離して、ぶっ放す。1回3分。';
  $('who').innerHTML=Object.keys(WHO).map(k=>`<button data-k="${k}" aria-pressed="${S.who===k}"><canvas width="132" height="132"></canvas>${S.open[k]?WHO[k].n:'？'}</button>`).join('');
  for(const b of $('who').children){const g=b.firstChild.getContext('2d'),w=WHO[b.dataset.k];g.translate(66,64);g.scale(2.3,2.3);if(S.open[b.dataset.k])hero(g,w.c,w.d);else hero(g,'#8d7440','#6f5a30',1)}
  $('whoTxt').textContent=WHO[S.who].t;sndUI()}
